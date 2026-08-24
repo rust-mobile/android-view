@@ -9,6 +9,8 @@ use jni::{JNIEnv, errors::Error, objects::JObject};
 #[derive(Debug, Clone, Default)]
 #[allow(dead_code)]
 pub struct ViewConfiguration {
+    /// Device density used to convert physical pixels to logical coordinates.
+    pub scale_factor: f64,
     /// Milliseconds between the first tap's up event and the
     /// subsequent tap's down event to detect a double tap.
     pub double_tap_timeout: i32,
@@ -74,7 +76,26 @@ impl ViewConfiguration {
             )?
             .l()?;
 
+        let resources = env
+            .call_method(
+                &context,
+                "getResources",
+                "()Landroid/content/res/Resources;",
+                &[],
+            )?
+            .l()?;
+        let metrics = env
+            .call_method(
+                &resources,
+                "getDisplayMetrics",
+                "()Landroid/util/DisplayMetrics;",
+                &[],
+            )?
+            .l()?;
+        let scale_factor = env.get_field(&metrics, "density", "F")?.f()? as f64;
+
         Ok(Self {
+            scale_factor,
             double_tap_timeout: env
                 .call_static_method(CL, "getDoubleTapTimeout", "()I", &[])?
                 .i()?,

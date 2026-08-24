@@ -2,9 +2,11 @@
 members = [
     ".",
     "demo",
-    "masonry",
-    "masonry-demo",
 ]
+
+[workspace.dependencies]
+ui-events = { git = "https://github.com/waywardmonkeys/ui-events.git", rev = "c46ff06ea4c18636aed62f20417e797505fcb211" }
+ui-text-input = { git = "https://github.com/waywardmonkeys/ui-events.git", rev = "c46ff06ea4c18636aed62f20417e797505fcb211" }
 
 [package]
 name = "android-view"
@@ -18,7 +20,8 @@ ndk = "0.9.0"
 num_enum = "0.7.3"
 send_wrapper = "0.6.0"
 smallvec = "1.15.0"
-ui-events = "0.1.0"
+ui-events.workspace = true
+ui-text-input.workspace = true
 
 [profile.dev]
 panic = "abort"

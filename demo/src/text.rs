@@ -7,12 +7,12 @@ use core::default::Default;
 pub use parley::editor::Generation;
 use parley::{
     FontContext, GenericFamily, LayoutContext, PlainEditor, PlainEditorDriver, StyleProperty,
-    editor::SplitString, layout::PositionedLayoutItem,
+    layout::PositionedLayoutItem,
 };
 use std::time::{Duration, Instant};
 use ui_events::{
     keyboard::{Code, Key, KeyState, KeyboardEvent, NamedKey},
-    pointer::{PointerButton, PointerEvent, PointerState, PointerUpdate},
+    pointer::{PointerButton, PointerButtonEvent, PointerEvent, PointerState, PointerUpdate},
 };
 use vello::{
     Scene,
@@ -66,10 +66,6 @@ impl Editor {
         &mut self.editor
     }
 
-    pub fn text(&self) -> SplitString<'_> {
-        self.editor.text()
-    }
-
     pub fn utf8_to_utf16_index(&self, utf8_index: usize) -> usize {
         let mut utf16_len_so_far = 0usize;
         let mut utf8_len_so_far = 0usize;
@@ -110,16 +106,12 @@ impl Editor {
     }
 
     pub fn usv_to_utf8_index(&self, usv_index: usize) -> usize {
-        let mut usv_len_so_far = 0usize;
-        let mut utf8_len_so_far = 0usize;
-        for c in self.editor.raw_text().chars() {
-            if usv_len_so_far >= usv_index {
-                break;
-            }
-            usv_len_so_far += 1;
-            utf8_len_so_far += c.len_utf8();
-        }
-        utf8_len_so_far
+        self.editor
+            .raw_text()
+            .chars()
+            .take(usv_index)
+            .map(char::len_utf8)
+            .sum()
     }
 
     pub fn cursor_reset(&mut self) {
@@ -148,7 +140,7 @@ impl Editor {
     pub fn cursor_blink(&mut self) {
         self.cursor_visible = self.start_time.is_some_and(|start_time| {
             let elapsed = Instant::now().duration_since(start_time);
-            (elapsed.as_millis() / self.blink_period.as_millis()) % 2 == 0
+            (elapsed.as_millis() / self.blink_period.as_millis()).is_multiple_of(2)
         });
     }
 
@@ -310,7 +302,7 @@ impl Editor {
     pub fn handle_pointer_event(&mut self, ev: PointerEvent) -> bool {
         let mut drv = self.editor.driver(&mut self.font_cx, &mut self.layout_cx);
         match ev {
-            PointerEvent::Down {
+            PointerEvent::Down(PointerButtonEvent {
                 button: None | Some(PointerButton::Primary),
                 state:
                     PointerState {
@@ -320,7 +312,7 @@ impl Editor {
                         ..
                     },
                 ..
-            } => match count {
+            }) => match count {
                 2 => drv.select_word_at_point(position.x as f32 - INSET, position.y as f32 - INSET),
                 3 => drv.select_line_at_point(position.x as f32 - INSET, position.y as f32 - INSET),
                 1 if modifiers.shift() => drv.extend_selection_to_point(
@@ -346,10 +338,10 @@ impl Editor {
     }
 
     pub fn handle_accesskit_action_request(&mut self, req: &accesskit::ActionRequest) {
-        if req.action == accesskit::Action::SetTextSelection {
-            if let Some(accesskit::ActionData::SetTextSelection(selection)) = &req.data {
-                self.driver().select_from_accesskit(selection);
-            }
+        if req.action == accesskit::Action::SetTextSelection
+            && let Some(accesskit::ActionData::SetTextSelection(selection)) = &req.data
+        {
+            self.driver().select_from_accesskit(selection);
         }
     }
 
@@ -372,16 +364,16 @@ impl Editor {
                 &rect,
             );
         });
-        if self.cursor_visible {
-            if let Some(cursor) = self.editor.cursor_geometry(5.0) {
-                scene.fill(
-                    Fill::NonZero,
-                    transform,
-                    palette::css::CADET_BLUE,
-                    None,
-                    &cursor,
-                );
-            }
+        if self.cursor_visible
+            && let Some(cursor) = self.editor.cursor_geometry(5.0)
+        {
+            scene.fill(
+                Fill::NonZero,
+                transform,
+                palette::css::CADET_BLUE,
+                None,
+                &cursor,
+            );
         }
         let layout = self.editor.layout(&mut self.font_cx, &mut self.layout_cx);
         for line in layout.lines() {

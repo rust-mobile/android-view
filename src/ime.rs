@@ -7,6 +7,9 @@ use std::borrow::Cow;
 
 use crate::{binder::*, callback_ctx::*, events::KeyEvent, util::*, view::*};
 
+mod text;
+pub use text::*;
+
 pub const INPUT_TYPE_MASK_CLASS: u32 = 0x0000000f;
 pub const INPUT_TYPE_MASK_VARIATION: u32 = 0x00000ff0;
 pub const INPUT_TYPE_MASK_FLAGS: u32 = 0x00fff000;
