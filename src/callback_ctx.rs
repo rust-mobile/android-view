@@ -3,9 +3,11 @@ use smallvec::SmallVec;
 
 use crate::view::View;
 
+type DynamicCallback<'local> = Box<dyn FnOnce(&mut JNIEnv<'local>, &View<'local>)>;
+
 enum DeferredCallback<'local> {
     Static(fn(&mut JNIEnv<'local>, &View<'local>)),
-    Dynamic(Box<dyn FnOnce(&mut JNIEnv<'local>, &View<'local>)>),
+    Dynamic(DynamicCallback<'local>),
 }
 
 pub struct CallbackCtx<'local> {

@@ -228,8 +228,8 @@ pub trait ViewPeer {
 }
 
 static NEXT_PEER_ID: AtomicI64 = AtomicI64::new(0);
-static PEER_MAP: Mutex<BTreeMap<jlong, SendWrapper<Rc<RefCell<Box<dyn ViewPeer>>>>>> =
-    Mutex::new(BTreeMap::new());
+type ViewPeerHandle = SendWrapper<Rc<RefCell<Box<dyn ViewPeer>>>>;
+static PEER_MAP: Mutex<BTreeMap<jlong, ViewPeerHandle>> = Mutex::new(BTreeMap::new());
 
 pub(crate) fn with_peer<'local, F, T: Default>(
     env: JNIEnv<'local>,

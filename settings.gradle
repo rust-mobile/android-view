@@ -15,4 +15,3 @@ dependencyResolutionManagement {
 
 include ':app'
 include ':library'
-include ':masonry-app'
